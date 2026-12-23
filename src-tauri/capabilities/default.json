@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Main window. All privileged work goes through the app's own commands.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:default"]
+}

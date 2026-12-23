@@ -1,0 +1,37 @@
+@import "tailwindcss" source(none);
+@source "../";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+}
+
+:root, [data-theme="emerald"] { --bg:#0a0d14; --panel:rgba(255,255,255,.045); --line:rgba(255,255,255,.09); --text:#e8ecf4; --muted:#8b93a7; --accent:#3ddc97; --on-accent:#05130d; color-scheme:dark; }
+[data-theme="violet"] { --bg:#0d0a16; --accent:#a78bfa; --on-accent:#12082b; }
+[data-theme="ocean"] { --bg:#07101a; --accent:#38bdf8; --on-accent:#04121d; }
+[data-theme="light"] { --bg:#eef1f6; --panel:rgba(255,255,255,.8); --line:rgba(15,23,42,.1); --text:#151b28; --muted:#5b6478; --accent:#0f9d6b; --on-accent:#fff; color-scheme:light; }
+
+html, body, #root { height:100%; overflow:hidden; }
+body { background:var(--bg); color:var(--text); font-family:system-ui,"Segoe UI",sans-serif; user-select:none; cursor:default; }
+input, textarea { user-select:text; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-panel p-5 backdrop-blur-xl; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-medium transition hover:border-accent/60 active:scale-[.98] disabled:pointer-events-none disabled:opacity-45; }
+  .btn-primary { @apply border-transparent bg-accent text-on-accent hover:brightness-110; }
+  .btn-danger { @apply text-red-400 hover:border-red-400/60; }
+  .field { @apply w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none transition focus:border-accent; }
+  .field option { background:var(--bg); color:var(--text); }
+  .label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted; }
+}
+
+.enter { animation: enter .28s ease-out both; }
+@keyframes enter { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
+.glow { background: radial-gradient(900px 500px at 85% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%); }
+@media (prefers-reduced-motion: reduce) { *, .enter { animation:none !important; transition:none !important; } }
+::-webkit-scrollbar { width:10px } ::-webkit-scrollbar-thumb { background:var(--line); border-radius:8px }
