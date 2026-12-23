@@ -1,0 +1,58 @@
+name: build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  VOXEL_MSA_CLIENT_ID: ${{ vars.VOXEL_MSA_CLIENT_ID }}
+  VOXEL_ADMIN_PUBKEY: ${{ vars.VOXEL_ADMIN_PUBKEY }}
+  VOXEL_CONFIG_URL: ${{ vars.VOXEL_CONFIG_URL }}
+  VOXEL_UPDATE_URL: ${{ vars.VOXEL_UPDATE_URL }}
+  VOXEL_UPDATE_PUBKEY: ${{ vars.VOXEL_UPDATE_PUBKEY }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev
+      - run: npm ci
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Build installers
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          else
+            npx tauri build
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voxel-launcher-${{ runner.os }}
+          path: src-tauri/target/release/bundle/**
+
+  # Really downloads and starts the game with every loader. Run it from the Actions tab.
+  game-smoke-test:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev xvfb libgl1-mesa-dri
+      - run: npm ci && npm run build
+      - run: xvfb-run -a cargo test --manifest-path src-tauri/Cargo.toml --test online -- --ignored --test-threads=1 --nocapture
